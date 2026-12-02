@@ -1,6 +1,7 @@
+import { fireBaseProvider } from './../../../lib/notifcation/init';
 import  Jwt  from 'jsonwebtoken';
 import { AppError } from '../../../lib/error/error';
-import { mailjetProvider, nodeMailerProvider } from './../../../lib/email/init';
+import { mailjetProvider, nodeMailerProvider } from '../../../lib/notifcation/init';
 import {LoginDto, RegisterDto, SendOtpDto,VerifayAcountDto,Enable2StepVerificationDto,ResetPasswordDto,VerifyCodeActiveTwoStepVerificationDto, VverifyCodeTwoStepVerificationDto} from "../dto/dto";
 import { UserRepository } from "../../user/repository/user.repository";
 import { generateOTPCode } from "../../../lib/utils/otp";
@@ -16,13 +17,17 @@ import { TuserPayloud } from '../../../lib/interface/userPayloud.type';
 import { env } from '../../../lib/config/env';
 import { inject, injectable } from 'tsyringe';
 import { TOKENS } from '../../../lib/di/tokens';
+import { FireBaseProvider } from '../../../pkg/notifaction/firebase';
+import { NodeMailerProvider } from '../../../pkg/notifaction/nodemailer';
 
 @injectable()
 export class AuthService{
    private twoStepVerificationKey = '2-step-verification:';
   private sendOtpKey = 'otp:';
   
-    constructor(@inject(TOKENS.UserRepository)private readonly userRepository:UserRepository,@inject(TOKENS.NodeMailerProvider) private readonly mailProvider:INotifactionProvider){
+    constructor(@inject(TOKENS.UserRepository)private readonly userRepository:UserRepository,
+    @inject(TOKENS.NodeMailerProvider) private readonly mailProvider:NodeMailerProvider,
+    @inject(TOKENS.FireBaseProvider)private readonly fireBaseProvider:FireBaseProvider){
       this.mailProvider=nodeMailerProvider;
     }
   
@@ -97,6 +102,7 @@ export class AuthService{
     await this.mailProvider.send(loginDto.email, '2 step verification code', `<h3>your code is ${code}</h3>`)
     return
   }
+  await this.userRepository.update({_id:user._id},{$addToSet:{FCMToken:loginDto.FCMToken}});
 
   const accessToken = generateAccessToken({ id: user._id, name: user.userName});
   const refreshToken = generateRefreshToken({ id: user._id, name: user.userName });
@@ -105,6 +111,7 @@ export class AuthService{
   const attempts = cachedAttempt ?? 5;
   const ttl = ttlRemaining === -2 ? toSeconds(3, 'minutes') : ttlRemaining;
   await cacheProvider.set(`${loginDto.email}:login`,String(+attempts - 1), ttl);
+  await this.fireBaseProvider.send(loginDto.FCMToken as string,'social-app','wlcome back')
 
   return {
     accessToken, refreshToken

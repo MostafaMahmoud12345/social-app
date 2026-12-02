@@ -1,12 +1,18 @@
 import { NextFunction, Request, Response } from "express";
 import { UserService } from "../service/user.service";
+import { FriendService } from "../service/friend.service";
+import { FriendRequestService } from "../service/friendRequest.service";
+import { BlockService } from "../service/block.service";
 import { inject, injectable } from "tsyringe";
 import { TOKENS } from "../../../lib/di/tokens";
 
 @injectable()
 export class UserController {
     constructor(
-        @inject(TOKENS.UserService) private readonly userService: UserService
+        @inject(TOKENS.UserService) private readonly userService: UserService,
+        @inject(TOKENS.FriendService) private readonly friendService: FriendService,
+        @inject(TOKENS.FriendRequestService) private readonly friendRequestService: FriendRequestService,
+        @inject(TOKENS.BlockService) private readonly blockService: BlockService
     ) {}
 
     uploadProfilePicture = async (req: Request, res: Response, next: NextFunction) => {
@@ -74,106 +80,87 @@ export class UserController {
         }
     };
 
-    followUser = async (req: Request, res: Response, next: NextFunction) => {
+    sendFriendRequest = async (req: Request, res: Response, next: NextFunction) => {
+        try {
+            const currentUserId = req.user?.id as string;
+            const { userId } = req.body;
+            const request = await this.friendRequestService.sendFriendRequest(currentUserId, userId as string);
+            res.status(201).json({ message: "Friend request sent successfully", success: true, data: request });
+        } catch (error) {
+            next(error);
+        }
+    };
+
+    acceptFriendRequest = async (req: Request, res: Response, next: NextFunction) => {
+        try {
+            const currentUserId = req.user?.id;
+            const { requestId } = req.params;
+            await this.friendRequestService.acceptFriendRequest(currentUserId as string, requestId as string);
+            res.status(200).json({ message: "Friend request accepted successfully", success: true });
+        } catch (error) {
+            next(error);
+        }
+    };
+
+    rejectFriendRequest = async (req: Request, res: Response, next: NextFunction) => {
+        try {
+            const currentUserId = req.user?.id  ;
+            const { requestId } = req.params;
+            await this.friendRequestService.rejectFriendRequest(currentUserId as string, requestId as string);
+            res.status(200).json({ message: "Friend request rejected successfully", success: true });
+        } catch (error) {
+            next(error);
+        }
+    };
+
+    unfriendUser = async (req: Request, res: Response, next: NextFunction) => {
         try {
             const currentUserId = req.user?.id as string;
             const { userId } = req.params;
-            const result = await this.userService.followUser(currentUserId, userId as string);
-            res.status(200).json({ message: result.message, success: true, data: { status: result.status } });
+            await this.friendService.unfriendUser(currentUserId, userId as string);
+            res.status(200).json({ message: "User unfriended successfully", success: true });
         } catch (error) {
             next(error);
         }
     };
 
-    unfollowUser = async (req: Request, res: Response, next: NextFunction) => {
+    blockUser = async (req: Request, res: Response, next: NextFunction) => {
+        try {
+            const currentUserId = req.user?.id ;
+            const { targetUserId } = req.body;
+            await this.blockService.blockUser(currentUserId as string, targetUserId as string);
+            res.status(200).json({ message: "User blocked successfully", success: true });
+        } catch (error) {
+            next(error);
+        }
+    };
+
+    unblockUser = async (req: Request, res: Response, next: NextFunction) => {
         try {
             const currentUserId = req.user?.id as string;
             const { userId } = req.params;
-            await this.userService.unfollowUser(currentUserId, userId as string);
-            res.status(200).json({ message: "User unfollowed successfully", success: true });
+            await this.blockService.unblockUser(currentUserId, userId as string);
+            res.status(200).json({ message: "User unblocked successfully", success: true });
         } catch (error) {
             next(error);
         }
     };
 
-    acceptFollowRequest = async (req: Request, res: Response, next: NextFunction) => {
+    getFriends = async (req: Request, res: Response, next: NextFunction) => {
         try {
-            const currentUserId = req.user?.id as string;
-            const { requesterId } = req.params;
-            await this.userService.acceptFollowRequest(currentUserId, requesterId as string);
-            res.status(200).json({ message: "Follow request accepted successfully", success: true });
+            const userId = req.params.userId || (req.user?.id as string);
+            const friends = await this.friendService.getFriends(userId as string);
+            res.status(200).json({ message: "Friends retrieved successfully", success: true, data: friends });
         } catch (error) {
             next(error);
         }
     };
 
-    rejectFollowRequest = async (req: Request, res: Response, next: NextFunction) => {
-        try {
-            const currentUserId = req.user?.id as string;
-            const { requesterId } = req.params;
-            await this.userService.rejectFollowRequest(currentUserId, requesterId as string) ;
-            res.status(200).json({ message: "Follow request rejected successfully", success: true });
-        } catch (error) {
-            next(error);
-        }
-    };
-
-    getFollowers = async (req: Request, res: Response, next: NextFunction) => {
-        try {
-            const { userId } = req.params;
-            const followers = await this.userService.getFollowers(userId as string);
-            res.status(200).json({ message: "Followers retrieved successfully", success: true, data: followers });
-        } catch (error) {
-            next(error);
-        }
-    };
-
-    getFollowing = async (req: Request, res: Response, next: NextFunction) => {
-        try {
-            const { userId } = req.params;
-            const following = await this.userService.getFollowing(userId as string);
-            res.status(200).json({ message: "Following retrieved successfully", success: true, data: following });
-        } catch (error) {
-            next(error);
-        }
-    };
-
-    searchUsers = async (req: Request, res: Response, next: NextFunction) => {
-        try {
-            const currentUserId = req.user?.id as string;
-            const query = (req.query.q as string) || "";
-            const users = await this.userService.searchUsers(query, currentUserId);
-            res.status(200).json({ message: "Users retrieved successfully", success: true, data: users });
-        } catch (error) {
-            next(error);
-        }
-    };
-
-    getSuggestedUsers = async (req: Request, res: Response, next: NextFunction) => {
-        try {
-            const currentUserId = req.user?.id as string;
-            const users = await this.userService.getSuggestedUsers(currentUserId);
-            res.status(200).json({ message: "Suggestions retrieved successfully", success: true, data: users });
-        } catch (error) {
-            next(error);
-        }
-    };
-
-    getAccountSettings = async (req: Request, res: Response, next: NextFunction) => {
+    getFriendRequests = async (req: Request, res: Response, next: NextFunction) => {
         try {
             const userId = req.user?.id as string;
-            const settings = await this.userService.getAccountSettings(userId);
-            res.status(200).json({ message: "Account settings retrieved successfully", success: true, data: settings });
-        } catch (error) {
-            next(error);
-        }
-    };
-
-    updatePrivacy = async (req: Request, res: Response, next: NextFunction) => {
-        try {
-            const userId = req.user?.id as string;
-            const settings = await this.userService.updatePrivacy(userId, req.body);
-            res.status(200).json({ message: "Privacy settings updated successfully", success: true, data: settings });
+            const requests = await this.friendRequestService.getFriendRequests(userId);
+            res.status(200).json({ message: "Friend requests retrieved successfully", success: true, data: requests });
         } catch (error) {
             next(error);
         }

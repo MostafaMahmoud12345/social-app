@@ -31,5 +31,21 @@ class RedisCacheProvider {
     async ttl(key) {
         return this.client.ttl(key);
     }
+    sAdd(key, value) {
+        return this.client.sadd(key, value);
+    }
+    ;
+    sRem(key, value) {
+        return this.client.srem(key, value);
+    }
+    ;
+    sMembers(key) {
+        return this.client.smembers(key);
+    }
+    ;
+    sIsMember(key, value) {
+        return this.client.sismember(key, value);
+    }
+    ;
 }
 exports.RedisCacheProvider = RedisCacheProvider;

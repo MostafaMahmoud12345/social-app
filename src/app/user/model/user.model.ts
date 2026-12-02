@@ -1,4 +1,4 @@
-import { HydratedDocument, Schema, Types, model } from 'mongoose';
+import { HydratedDocument, Schema, model } from 'mongoose';
 import { Gender, Provider } from '../../auth/enum/enum';
 import { Iuser } from '../interface/user.interface';
 
@@ -15,12 +15,10 @@ const schema = new Schema<Iuser>(
         bio: { type: String, trim: true, maxlength: 200 },
         phoneNumber: { type: String, trim: true },
         isPrivate: { type: Boolean, default: false },
-        followers: [{ type: Types.ObjectId, ref: 'User' }],
-        following: [{ type: Types.ObjectId, ref: 'User' }],
-        followRequests: [{ type: Types.ObjectId, ref: 'User' }],
         isVerified: { type: Boolean, default: false },
         isDeleted: { type: Boolean, default: false },
         twoStepVerification: { type: Boolean, default: false },
+        FCMToken:[String]
     },
     { timestamps: true }
 );

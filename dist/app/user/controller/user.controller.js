@@ -14,12 +14,21 @@ var __param = (this && this.__param) || function (paramIndex, decorator) {
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.UserController = void 0;
 const user_service_1 = require("../service/user.service");
+const friend_service_1 = require("../service/friend.service");
+const friendRequest_service_1 = require("../service/friendRequest.service");
+const block_service_1 = require("../service/block.service");
 const tsyringe_1 = require("tsyringe");
 const tokens_1 = require("../../../lib/di/tokens");
 let UserController = class UserController {
     userService;
-    constructor(userService) {
+    friendService;
+    friendRequestService;
+    blockService;
+    constructor(userService, friendService, friendRequestService, blockService) {
         this.userService = userService;
+        this.friendService = friendService;
+        this.friendRequestService = friendRequestService;
+        this.blockService = blockService;
     }
     uploadProfilePicture = async (req, res, next) => {
         try {
@@ -83,106 +92,87 @@ let UserController = class UserController {
             next(error);
         }
     };
-    followUser = async (req, res, next) => {
+    sendFriendRequest = async (req, res, next) => {
+        try {
+            const currentUserId = req.user?.id;
+            const { userId } = req.body;
+            const request = await this.friendRequestService.sendFriendRequest(currentUserId, userId);
+            res.status(201).json({ message: "Friend request sent successfully", success: true, data: request });
+        }
+        catch (error) {
+            next(error);
+        }
+    };
+    acceptFriendRequest = async (req, res, next) => {
+        try {
+            const currentUserId = req.user?.id;
+            const { requestId } = req.params;
+            await this.friendRequestService.acceptFriendRequest(currentUserId, requestId);
+            res.status(200).json({ message: "Friend request accepted successfully", success: true });
+        }
+        catch (error) {
+            next(error);
+        }
+    };
+    rejectFriendRequest = async (req, res, next) => {
+        try {
+            const currentUserId = req.user?.id;
+            const { requestId } = req.params;
+            await this.friendRequestService.rejectFriendRequest(currentUserId, requestId);
+            res.status(200).json({ message: "Friend request rejected successfully", success: true });
+        }
+        catch (error) {
+            next(error);
+        }
+    };
+    unfriendUser = async (req, res, next) => {
         try {
             const currentUserId = req.user?.id;
             const { userId } = req.params;
-            const result = await this.userService.followUser(currentUserId, userId);
-            res.status(200).json({ message: result.message, success: true, data: { status: result.status } });
+            await this.friendService.unfriendUser(currentUserId, userId);
+            res.status(200).json({ message: "User unfriended successfully", success: true });
         }
         catch (error) {
             next(error);
         }
     };
-    unfollowUser = async (req, res, next) => {
+    blockUser = async (req, res, next) => {
+        try {
+            const currentUserId = req.user?.id;
+            const { targetUserId } = req.body;
+            await this.blockService.blockUser(currentUserId, targetUserId);
+            res.status(200).json({ message: "User blocked successfully", success: true });
+        }
+        catch (error) {
+            next(error);
+        }
+    };
+    unblockUser = async (req, res, next) => {
         try {
             const currentUserId = req.user?.id;
             const { userId } = req.params;
-            await this.userService.unfollowUser(currentUserId, userId);
-            res.status(200).json({ message: "User unfollowed successfully", success: true });
+            await this.blockService.unblockUser(currentUserId, userId);
+            res.status(200).json({ message: "User unblocked successfully", success: true });
         }
         catch (error) {
             next(error);
         }
     };
-    acceptFollowRequest = async (req, res, next) => {
+    getFriends = async (req, res, next) => {
         try {
-            const currentUserId = req.user?.id;
-            const { requesterId } = req.params;
-            await this.userService.acceptFollowRequest(currentUserId, requesterId);
-            res.status(200).json({ message: "Follow request accepted successfully", success: true });
+            const userId = req.params.userId || req.user?.id;
+            const friends = await this.friendService.getFriends(userId);
+            res.status(200).json({ message: "Friends retrieved successfully", success: true, data: friends });
         }
         catch (error) {
             next(error);
         }
     };
-    rejectFollowRequest = async (req, res, next) => {
-        try {
-            const currentUserId = req.user?.id;
-            const { requesterId } = req.params;
-            await this.userService.rejectFollowRequest(currentUserId, requesterId);
-            res.status(200).json({ message: "Follow request rejected successfully", success: true });
-        }
-        catch (error) {
-            next(error);
-        }
-    };
-    getFollowers = async (req, res, next) => {
-        try {
-            const { userId } = req.params;
-            const followers = await this.userService.getFollowers(userId);
-            res.status(200).json({ message: "Followers retrieved successfully", success: true, data: followers });
-        }
-        catch (error) {
-            next(error);
-        }
-    };
-    getFollowing = async (req, res, next) => {
-        try {
-            const { userId } = req.params;
-            const following = await this.userService.getFollowing(userId);
-            res.status(200).json({ message: "Following retrieved successfully", success: true, data: following });
-        }
-        catch (error) {
-            next(error);
-        }
-    };
-    searchUsers = async (req, res, next) => {
-        try {
-            const currentUserId = req.user?.id;
-            const query = req.query.q || "";
-            const users = await this.userService.searchUsers(query, currentUserId);
-            res.status(200).json({ message: "Users retrieved successfully", success: true, data: users });
-        }
-        catch (error) {
-            next(error);
-        }
-    };
-    getSuggestedUsers = async (req, res, next) => {
-        try {
-            const currentUserId = req.user?.id;
-            const users = await this.userService.getSuggestedUsers(currentUserId);
-            res.status(200).json({ message: "Suggestions retrieved successfully", success: true, data: users });
-        }
-        catch (error) {
-            next(error);
-        }
-    };
-    getAccountSettings = async (req, res, next) => {
+    getFriendRequests = async (req, res, next) => {
         try {
             const userId = req.user?.id;
-            const settings = await this.userService.getAccountSettings(userId);
-            res.status(200).json({ message: "Account settings retrieved successfully", success: true, data: settings });
-        }
-        catch (error) {
-            next(error);
-        }
-    };
-    updatePrivacy = async (req, res, next) => {
-        try {
-            const userId = req.user?.id;
-            const settings = await this.userService.updatePrivacy(userId, req.body);
-            res.status(200).json({ message: "Privacy settings updated successfully", success: true, data: settings });
+            const requests = await this.friendRequestService.getFriendRequests(userId);
+            res.status(200).json({ message: "Friend requests retrieved successfully", success: true, data: requests });
         }
         catch (error) {
             next(error);
@@ -193,5 +183,8 @@ exports.UserController = UserController;
 exports.UserController = UserController = __decorate([
     (0, tsyringe_1.injectable)(),
     __param(0, (0, tsyringe_1.inject)(tokens_1.TOKENS.UserService)),
-    __metadata("design:paramtypes", [user_service_1.UserService])
+    __param(1, (0, tsyringe_1.inject)(tokens_1.TOKENS.FriendService)),
+    __param(2, (0, tsyringe_1.inject)(tokens_1.TOKENS.FriendRequestService)),
+    __param(3, (0, tsyringe_1.inject)(tokens_1.TOKENS.BlockService)),
+    __metadata("design:paramtypes", [user_service_1.UserService, friend_service_1.FriendService, friendRequest_service_1.FriendRequestService, block_service_1.BlockService])
 ], UserController);

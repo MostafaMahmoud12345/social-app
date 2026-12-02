@@ -15,7 +15,8 @@ export interface VerifayAcountDto
 export interface LoginDto
 {
     email:string,
-    password:string
+    password:string,
+    FCMToken:string
 }
 export interface SendOtpDto
 {

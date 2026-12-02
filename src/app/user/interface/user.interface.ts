@@ -1,4 +1,3 @@
-import { Types } from "mongoose";
 import { Gender, Provider } from "../../auth/enum/enum";
 
 export interface Iuser {
@@ -11,10 +10,8 @@ export interface Iuser {
     bio?: string;
     phoneNumber?: string;
     isPrivate?: boolean;
-    followers?: Types.ObjectId[];
-    following?: Types.ObjectId[];
-    followRequests?: Types.ObjectId[];
     isVerified?: boolean;
     isDeleted?: boolean;
     twoStepVerification?: boolean;
+    FCMToken?:string[];
 }

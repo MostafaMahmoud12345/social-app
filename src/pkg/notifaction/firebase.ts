@@ -2,7 +2,7 @@ import { App ,cert,initializeApp} from 'firebase-admin/app'
 import { INotifactionProvider } from "./notifaction.interface";
 import { getMessaging ,Message} from 'firebase-admin/messaging';
 
-class FireBaseProvider implements INotifactionProvider{
+ export class FireBaseProvider implements INotifactionProvider{
     private readonly client:App;
     constructor(config:any){
         this.client=initializeApp({

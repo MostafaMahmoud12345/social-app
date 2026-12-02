@@ -13,11 +13,9 @@ const schema = new mongoose_1.Schema({
     bio: { type: String, trim: true, maxlength: 200 },
     phoneNumber: { type: String, trim: true },
     isPrivate: { type: Boolean, default: false },
-    followers: [{ type: mongoose_1.Types.ObjectId, ref: 'User' }],
-    following: [{ type: mongoose_1.Types.ObjectId, ref: 'User' }],
-    followRequests: [{ type: mongoose_1.Types.ObjectId, ref: 'User' }],
     isVerified: { type: Boolean, default: false },
     isDeleted: { type: Boolean, default: false },
     twoStepVerification: { type: Boolean, default: false },
+    FCMToken: [String]
 }, { timestamps: true });
 exports.User = (0, mongoose_1.model)('User', schema);

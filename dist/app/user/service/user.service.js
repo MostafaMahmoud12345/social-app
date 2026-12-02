@@ -19,17 +19,27 @@ exports.UserService = void 0;
 const node_fs_1 = __importDefault(require("node:fs"));
 const tsyringe_1 = require("tsyringe");
 const user_repository_1 = require("../repository/user.repository");
+const friend_repository_1 = require("../repository/friend.repository");
+const block_repository_1 = require("../repository/block.repository");
 const error_1 = require("../../../lib/error/error");
 const tokens_1 = require("../../../lib/di/tokens");
 const errors_1 = require("../errors");
 let UserService = class UserService {
     userRepository;
+    friendRepository;
+    blockRepository;
     cloudProvider;
-    constructor(userRepository, cloudProvider) {
+    cacheProvider;
+    constructor(userRepository, friendRepository, blockRepository, cloudProvider, cacheProvider) {
         this.userRepository = userRepository;
+        this.friendRepository = friendRepository;
+        this.blockRepository = blockRepository;
         this.cloudProvider = cloudProvider;
+        this.cacheProvider = cacheProvider;
     }
     uploadProfilePicture = async (file, userId) => {
+        if (!file)
+            throw new error_1.AppError("Profile picture file is required", 400);
         file.buffer = node_fs_1.default.readFileSync(file.path);
         const key = await this.cloudProvider.uploudFile(file, `users/${userId}`);
         await this.userRepository.update({ _id: userId }, { profilePicturePath: key });
@@ -55,16 +65,21 @@ let UserService = class UserService {
         const targetUser = await this.userRepository.findByIdSafe(targetUserId);
         if (!targetUser)
             throw errors_1.userNotExist;
+        const isBlocked = await this.blockRepository.getOne({ $or: [{ blockerId: currentUserId, blockedId: targetUserId },
+                { blockerId: targetUserId, blockedId: currentUserId }] });
+        if (isBlocked)
+            throw errors_1.userBlocked;
         const isOwner = targetUser._id.toString() === currentUserId;
-        const isFollower = targetUser.followers?.some((id) => id.toString() === currentUserId);
-        if (targetUser.isPrivate && !isOwner && !isFollower) {
+        const key = `friends : ${currentUserId}`;
+        const isFriend = await this.cacheProvider.sIsMember(key, targetUserId);
+        if (targetUser.isPrivate && !isOwner && !isFriend) {
+            const friendsCount = await this.friendRepository.countUserFriends(targetUserId);
             return {
                 _id: targetUser._id,
                 userName: targetUser.userName,
                 profilePicturePath: targetUser.profilePicturePath,
                 isPrivate: targetUser.isPrivate,
-                followersCount: targetUser.followers?.length ?? 0,
-                followingCount: targetUser.following?.length ?? 0,
+                friendsCount,
             };
         }
         return targetUser;
@@ -80,110 +95,14 @@ let UserService = class UserService {
             throw errors_1.userNotExist;
         return updatedUser;
     };
-    followUser = async (currentUserId, targetUserId) => {
-        if (currentUserId === targetUserId)
-            throw errors_1.cannotFollowSelf;
-        const targetUser = await this.userRepository.findByIdSafe(targetUserId);
-        if (!targetUser)
-            throw errors_1.userNotExist;
-        const isAlreadyFollowing = targetUser.followers?.some((id) => id.toString() === currentUserId);
-        if (isAlreadyFollowing)
-            throw errors_1.alreadyFollowing;
-        if (targetUser.isPrivate) {
-            const alreadyRequested = targetUser.followRequests?.some((id) => id.toString() === currentUserId);
-            if (alreadyRequested)
-                throw errors_1.followRequestAlreadySent;
-            await this.userRepository.update({ _id: targetUserId }, { $addToSet: { followRequests: currentUserId } });
-            return { status: "requested", message: "Follow request sent successfully" };
-        }
-        await this.userRepository.update({ _id: targetUserId }, { $addToSet: { followers: currentUserId } });
-        await this.userRepository.update({ _id: currentUserId }, { $addToSet: { following: targetUserId } });
-        return { status: "following", message: "User followed successfully" };
-    };
-    unfollowUser = async (currentUserId, targetUserId) => {
-        if (currentUserId === targetUserId)
-            throw errors_1.cannotFollowSelf;
-        const targetUser = await this.userRepository.findByIdSafe(targetUserId);
-        if (!targetUser)
-            throw errors_1.userNotExist;
-        const isFollowing = targetUser.followers?.some((id) => id.toString() === currentUserId);
-        if (!isFollowing)
-            throw errors_1.notFollowing;
-        await this.userRepository.update({ _id: targetUserId }, { $pull: { followers: currentUserId } });
-        await this.userRepository.update({ _id: currentUserId }, { $pull: { following: targetUserId } });
-    };
-    acceptFollowRequest = async (currentUserId, requesterId) => {
-        const currentUser = await this.userRepository.findByIdSafe(currentUserId);
-        if (!currentUser)
-            throw errors_1.userNotExist;
-        const hasRequest = currentUser.followRequests?.some((id) => id.toString() === requesterId);
-        if (!hasRequest)
-            throw errors_1.followRequestNotFound;
-        await this.userRepository.update({ _id: currentUserId }, {
-            $pull: { followRequests: requesterId },
-            $addToSet: { followers: requesterId },
-        });
-        await this.userRepository.update({ _id: requesterId }, { $addToSet: { following: currentUserId } });
-    };
-    rejectFollowRequest = async (currentUserId, requesterId) => {
-        const currentUser = await this.userRepository.findByIdSafe(currentUserId);
-        if (!currentUser)
-            throw errors_1.userNotExist;
-        const hasRequest = currentUser.followRequests?.some((id) => id.toString() === requesterId);
-        if (!hasRequest)
-            throw errors_1.followRequestNotFound;
-        await this.userRepository.update({ _id: currentUserId }, { $pull: { followRequests: requesterId } });
-    };
-    getFollowers = async (userId) => {
-        const user = await this.userRepository.getPopulatedFollowers(userId);
-        if (!user)
-            throw errors_1.userNotExist;
-        return user.followers ?? [];
-    };
-    getFollowing = async (userId) => {
-        const user = await this.userRepository.getPopulatedFollowing(userId);
-        if (!user)
-            throw errors_1.userNotExist;
-        return user.following ?? [];
-    };
-    searchUsers = async (query, currentUserId) => {
-        if (!query || !query.trim())
-            return [];
-        return await this.userRepository.searchUsers(query.trim(), currentUserId);
-    };
-    getSuggestedUsers = async (currentUserId) => {
-        const currentUser = await this.userRepository.findByIdSafe(currentUserId);
-        if (!currentUser)
-            throw errors_1.userNotExist;
-        const followingIds = (currentUser.following ?? []);
-        return await this.userRepository.getSuggestions(currentUserId, followingIds);
-    };
-    getAccountSettings = async (userId) => {
-        const user = await this.userRepository.findByIdSafe(userId);
-        if (!user)
-            throw errors_1.userNotExist;
-        return {
-            userName: user.userName,
-            email: user.email,
-            isPrivate: user.isPrivate ?? false,
-            twoStepVerification: user.twoStepVerification ?? false,
-            isVerified: user.isVerified ?? false,
-        };
-    };
-    updatePrivacy = async (userId, dto) => {
-        if (typeof dto.isPrivate !== "boolean") {
-            throw new error_1.AppError("isPrivate must be a boolean", 400);
-        }
-        const updatedUser = await this.userRepository.update({ _id: userId, isDeleted: false }, { isPrivate: dto.isPrivate }, { new: true, select: "userName email isPrivate" });
-        if (!updatedUser)
-            throw errors_1.userNotExist;
-        return updatedUser;
-    };
 };
 exports.UserService = UserService;
 exports.UserService = UserService = __decorate([
     (0, tsyringe_1.injectable)(),
     __param(0, (0, tsyringe_1.inject)(tokens_1.TOKENS.UserRepository)),
-    __param(1, (0, tsyringe_1.inject)(tokens_1.TOKENS.CloudProvider)),
-    __metadata("design:paramtypes", [user_repository_1.UserRepository, Object])
+    __param(1, (0, tsyringe_1.inject)(tokens_1.TOKENS.FriendRepository)),
+    __param(2, (0, tsyringe_1.inject)(tokens_1.TOKENS.BlockRepository)),
+    __param(3, (0, tsyringe_1.inject)(tokens_1.TOKENS.CloudProvider)),
+    __param(4, (0, tsyringe_1.inject)(tokens_1.TOKENS.CacheProvider)),
+    __metadata("design:paramtypes", [user_repository_1.UserRepository, friend_repository_1.FriendRepository, block_repository_1.BlockRepository, Object, Object])
 ], UserService);

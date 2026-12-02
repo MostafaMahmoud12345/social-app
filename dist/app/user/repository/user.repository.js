@@ -13,36 +13,6 @@ class UserRepository extends abstract_repository_1.AbstractRepository {
     async findByIdSafe(id) {
         return await user_model_1.User.findOne({ _id: id, isDeleted: false }).select("-password");
     }
-    async searchUsers(query, currentUserId) {
-        return await user_model_1.User.find({
-            _id: { $ne: currentUserId },
-            isDeleted: false,
-            $or: [
-                { userName: { $regex: query, $options: "i" } },
-                { email: { $regex: query, $options: "i" } },
-            ],
-        })
-            .select("userName profilePicturePath bio isPrivate")
-            .limit(20);
-    }
-    async getSuggestions(currentUserId, followingIds) {
-        return await user_model_1.User.find({
-            _id: { $nin: [currentUserId, ...followingIds] },
-            isDeleted: false,
-        })
-            .select("userName profilePicturePath bio isPrivate")
-            .limit(10);
-    }
-    async getPopulatedFollowers(userId) {
-        return await user_model_1.User.findById(userId)
-            .select("followers")
-            .populate("followers", "userName profilePicturePath bio");
-    }
-    async getPopulatedFollowing(userId) {
-        return await user_model_1.User.findById(userId)
-            .select("following")
-            .populate("following", "userName profilePicturePath bio");
-    }
 }
 exports.UserRepository = UserRepository;
 exports.default = new UserRepository();

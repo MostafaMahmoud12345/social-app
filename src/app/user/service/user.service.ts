@@ -1,28 +1,28 @@
 import fs from "node:fs";
 import { inject, injectable } from "tsyringe";
-import { Types } from "mongoose";
 import { UserRepository } from "../repository/user.repository";
+import { FriendRepository } from "../repository/friend.repository";
+import { BlockRepository } from "../repository/block.repository";
 import { IcloudProvider } from "../../../pkg/cloud/cloud.interface";
 import { AppError } from "../../../lib/error/error";
 import { TOKENS } from "../../../lib/di/tokens";
-import { UpdatePrivacyDto, UpdateProfileDto } from "../dto/user.dto";
-import {
-    alreadyFollowing,
-    cannotFollowSelf,
-    followRequestAlreadySent,
-    followRequestNotFound,
-    notFollowing,
-    userNotExist,
-} from "../errors";
+import { UpdateProfileDto } from "../dto/user.dto";
+import { userBlocked, userNotExist } from "../errors";
+import { IcacheProvider } from "../../../pkg/cache/cache.interface";
 
 @injectable()
 export class UserService {
     constructor(
         @inject(TOKENS.UserRepository) private readonly userRepository: UserRepository,
-        @inject(TOKENS.CloudProvider) private readonly cloudProvider: IcloudProvider
+        @inject(TOKENS.FriendRepository) private readonly friendRepository: FriendRepository,
+        @inject(TOKENS.BlockRepository) private readonly blockRepository: BlockRepository,
+        @inject(TOKENS.CloudProvider) private readonly cloudProvider: IcloudProvider,
+        @inject(TOKENS.CacheProvider) private readonly cacheProvider:IcacheProvider
+
     ) {}
 
     uploadProfilePicture = async (file: Express.Multer.File, userId: string) => {
+        if (!file) throw new AppError("Profile picture file is required", 400);
         file.buffer = fs.readFileSync(file.path);
         const key = await this.cloudProvider.uploudFile(file, `users/${userId}`);
         await this.userRepository.update({ _id: userId }, { profilePicturePath: key });
@@ -51,17 +51,24 @@ export class UserService {
         const targetUser = await this.userRepository.findByIdSafe(targetUserId);
         if (!targetUser) throw userNotExist;
 
-        const isOwner = targetUser._id.toString() === currentUserId;
-        const isFollower = targetUser.followers?.some((id) => id.toString() === currentUserId);
+        const isBlocked = await this.blockRepository.getOne({$or:
+            [{blockerId:currentUserId, blockedId:targetUserId},
+            {blockerId:targetUserId, blockedId:currentUserId}]});
+        if (isBlocked) throw userBlocked;
 
-        if (targetUser.isPrivate && !isOwner && !isFollower) {
+        const isOwner = targetUser._id.toString() === currentUserId;
+        const key =`friends : ${currentUserId}`
+
+        const isFriend = await this.cacheProvider.sIsMember(key, targetUserId);
+
+        if (targetUser.isPrivate && !isOwner && !isFriend) {
+            const friendsCount = await this.friendRepository.countUserFriends(targetUserId);
             return {
                 _id: targetUser._id,
                 userName: targetUser.userName,
                 profilePicturePath: targetUser.profilePicturePath,
                 isPrivate: targetUser.isPrivate,
-                followersCount: targetUser.followers?.length ?? 0,
-                followingCount: targetUser.following?.length ?? 0,
+                friendsCount,
             };
         }
 
@@ -78,138 +85,6 @@ export class UserService {
                 ...(dto.gender !== undefined && { gender: dto.gender }),
             },
             { new: true, select: "-password" }
-        );
-        if (!updatedUser) throw userNotExist;
-        return updatedUser;
-    };
-
-    followUser = async (currentUserId: string, targetUserId: string) => {
-        if (currentUserId === targetUserId) throw cannotFollowSelf;
-
-        const targetUser = await this.userRepository.findByIdSafe(targetUserId);
-        if (!targetUser) throw userNotExist;
-
-        const isAlreadyFollowing = targetUser.followers?.some((id) => id.toString() === currentUserId);
-        if (isAlreadyFollowing) throw alreadyFollowing;
-
-        if (targetUser.isPrivate) {
-            const alreadyRequested = targetUser.followRequests?.some((id) => id.toString() === currentUserId);
-            if (alreadyRequested) throw followRequestAlreadySent;
-
-            await this.userRepository.update(
-                { _id: targetUserId },
-                { $addToSet: { followRequests: currentUserId } }
-            );
-            return { status: "requested", message: "Follow request sent successfully" };
-        }
-
-        await this.userRepository.update(
-            { _id: targetUserId },
-            { $addToSet: { followers: currentUserId } }
-        );
-        await this.userRepository.update(
-            { _id: currentUserId },
-            { $addToSet: { following: targetUserId } }
-        );
-        return { status: "following", message: "User followed successfully" };
-    };
-
-    unfollowUser = async (currentUserId: string, targetUserId: string) => {
-        if (currentUserId === targetUserId) throw cannotFollowSelf;
-
-        const targetUser = await this.userRepository.findByIdSafe(targetUserId);
-        if (!targetUser) throw userNotExist;
-
-        const isFollowing = targetUser.followers?.some((id) => id.toString() === currentUserId);
-        if (!isFollowing) throw notFollowing;
-
-        await this.userRepository.update(
-            { _id: targetUserId },
-            { $pull: { followers: currentUserId } }
-        );
-        await this.userRepository.update(
-            { _id: currentUserId },
-            { $pull: { following: targetUserId } }
-        );
-    };
-
-    acceptFollowRequest = async (currentUserId: string, requesterId: string) => {
-        const currentUser = await this.userRepository.findByIdSafe(currentUserId);
-        if (!currentUser) throw userNotExist;
-
-        const hasRequest = currentUser.followRequests?.some((id) => id.toString() === requesterId);
-        if (!hasRequest) throw followRequestNotFound;
-
-        await this.userRepository.update(
-            { _id: currentUserId },
-            {
-                $pull: { followRequests: requesterId },
-                $addToSet: { followers: requesterId },
-            }
-        );
-        await this.userRepository.update(
-            { _id: requesterId },
-            { $addToSet: { following: currentUserId } }
-        );
-    };
-
-    rejectFollowRequest = async (currentUserId: string, requesterId: string) => {
-        const currentUser = await this.userRepository.findByIdSafe(currentUserId);
-        if (!currentUser) throw userNotExist;
-
-        const hasRequest = currentUser.followRequests?.some((id) => id.toString() === requesterId);
-        if (!hasRequest) throw followRequestNotFound;
-
-        await this.userRepository.update(
-            { _id: currentUserId },
-            { $pull: { followRequests: requesterId } }
-        );
-    };
-
-    getFollowers = async (userId: string) => {
-        const user = await this.userRepository.getPopulatedFollowers(userId);
-        if (!user) throw userNotExist;
-        return user.followers ?? [];
-    };
-
-    getFollowing = async (userId: string) => {
-        const user = await this.userRepository.getPopulatedFollowing(userId);
-        if (!user) throw userNotExist;
-        return user.following ?? [];
-    };
-
-    searchUsers = async (query: string, currentUserId: string) => {
-        if (!query || !query.trim()) return [];
-        return await this.userRepository.searchUsers(query.trim(), currentUserId);
-    };
-
-    getSuggestedUsers = async (currentUserId: string) => {
-        const currentUser = await this.userRepository.findByIdSafe(currentUserId);
-        if (!currentUser) throw userNotExist;
-        const followingIds = (currentUser.following ?? []) as Types.ObjectId[];
-        return await this.userRepository.getSuggestions(currentUserId, followingIds);
-    };
-
-    getAccountSettings = async (userId: string) => {
-        const user = await this.userRepository.findByIdSafe(userId);
-        if (!user) throw userNotExist;
-        return {
-            userName: user.userName,
-            email: user.email,
-            isPrivate: user.isPrivate ?? false,
-            twoStepVerification: user.twoStepVerification ?? false,
-            isVerified: user.isVerified ?? false,
-        };
-    };
-
-    updatePrivacy = async (userId: string, dto: UpdatePrivacyDto) => {
-        if (typeof dto.isPrivate !== "boolean") {
-            throw new AppError("isPrivate must be a boolean", 400);
-        }
-        const updatedUser = await this.userRepository.update(
-            { _id: userId, isDeleted: false },
-            { isPrivate: dto.isPrivate },
-            { new: true, select: "userName email isPrivate" }
         );
         if (!updatedUser) throw userNotExist;
         return updatedUser;

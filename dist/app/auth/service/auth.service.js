@@ -18,7 +18,7 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.AuthService = void 0;
 const jsonwebtoken_1 = __importDefault(require("jsonwebtoken"));
 const error_1 = require("../../../lib/error/error");
-const init_1 = require("./../../../lib/email/init");
+const init_1 = require("../../../lib/notifcation/init");
 const user_repository_1 = require("../../user/repository/user.repository");
 const otp_1 = require("../../../lib/utils/otp");
 const errors_1 = require("../../user/errors");
@@ -31,14 +31,18 @@ const enum_1 = require("../enum/enum");
 const env_1 = require("../../../lib/config/env");
 const tsyringe_1 = require("tsyringe");
 const tokens_1 = require("../../../lib/di/tokens");
+const firebase_1 = require("../../../pkg/notifaction/firebase");
+const nodemailer_1 = require("../../../pkg/notifaction/nodemailer");
 let AuthService = class AuthService {
     userRepository;
     mailProvider;
+    fireBaseProvider;
     twoStepVerificationKey = '2-step-verification:';
     sendOtpKey = 'otp:';
-    constructor(userRepository, mailProvider) {
+    constructor(userRepository, mailProvider, fireBaseProvider) {
         this.userRepository = userRepository;
         this.mailProvider = mailProvider;
+        this.fireBaseProvider = fireBaseProvider;
         this.mailProvider = init_1.nodeMailerProvider;
     }
     register = async (registerDto) => {
@@ -104,12 +108,14 @@ let AuthService = class AuthService {
             await this.mailProvider.send(loginDto.email, '2 step verification code', `<h3>your code is ${code}</h3>`);
             return;
         }
+        await this.userRepository.update({ _id: user._id }, { $addToSet: { FCMToken: loginDto.FCMToken } });
         const accessToken = (0, utils_1.generateAccessToken)({ id: user._id, name: user.userName });
         const refreshToken = (0, utils_1.generateRefreshToken)({ id: user._id, name: user.userName });
         const ttlRemaining = await init_2.cacheProvider.ttl(`${loginDto.email}:login`);
         const attempts = cachedAttempt ?? 5;
         const ttl = ttlRemaining === -2 ? (0, time_1.toSeconds)(3, 'minutes') : ttlRemaining;
         await init_2.cacheProvider.set(`${loginDto.email}:login`, String(+attempts - 1), ttl);
+        await this.fireBaseProvider.send(loginDto.FCMToken, 'social-app', 'wlcome back');
         return {
             accessToken, refreshToken
         };
@@ -195,5 +201,6 @@ exports.AuthService = AuthService = __decorate([
     (0, tsyringe_1.injectable)(),
     __param(0, (0, tsyringe_1.inject)(tokens_1.TOKENS.UserRepository)),
     __param(1, (0, tsyringe_1.inject)(tokens_1.TOKENS.NodeMailerProvider)),
-    __metadata("design:paramtypes", [user_repository_1.UserRepository, Object])
+    __param(2, (0, tsyringe_1.inject)(tokens_1.TOKENS.FireBaseProvider)),
+    __metadata("design:paramtypes", [user_repository_1.UserRepository, nodemailer_1.NodeMailerProvider, firebase_1.FireBaseProvider])
 ], AuthService);

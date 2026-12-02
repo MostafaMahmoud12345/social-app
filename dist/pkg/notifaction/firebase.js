@@ -1,5 +1,6 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
+exports.FireBaseProvider = void 0;
 const app_1 = require("firebase-admin/app");
 const messaging_1 = require("firebase-admin/messaging");
 class FireBaseProvider {
@@ -19,3 +20,4 @@ class FireBaseProvider {
         await (0, messaging_1.getMessaging)(this.client).send(message);
     }
 }
+exports.FireBaseProvider = FireBaseProvider;

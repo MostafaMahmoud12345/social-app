@@ -1,9 +1,15 @@
 import { container } from "tsyringe";
 import { TOKENS } from "./tokens";
 
-import { UserService }    from "../../app/user/service/user.service";
-import { UserController } from "../../app/user/controller/user.controller";
-import { UserRepository } from "../../app/user/repository/user.repository";
+import { UserService }             from "../../app/user/service/user.service";
+import { UserController }          from "../../app/user/controller/user.controller";
+import { UserRepository }          from "../../app/user/repository/user.repository";
+import { FriendService }           from "../../app/user/service/friend.service";
+import { FriendRepository }        from "../../app/user/repository/friend.repository";
+import { FriendRequestService }    from "../../app/user/service/friendRequest.service";
+import { FriendRequestRepository } from "../../app/user/repository/friendRequest.repository";
+import { BlockService }            from "../../app/user/service/block.service";
+import { BlockRepository }         from "../../app/user/repository/block.repository";
 
 import { PostService }    from "../../app/post/service/post.service";
 import { PostController } from "../../app/post/controller/post.controller";
@@ -15,15 +21,21 @@ import { CommentRepository } from "../../app/comment/repository/comment.reposito
 
 import { cacheProvider }                     from "../cache/init";
 import { s3CloudProvider }                   from "../cloud/init";
-import { mailjetProvider, nodeMailerProvider } from "../email/init";
+import { mailjetProvider, nodeMailerProvider } from "../notifcation/init";
 
 import { AuthService }    from "../../app/auth/service/auth.service";
 import { AuthController } from "../../app/auth/controller/auth.controller";
 import { AuthRepository } from "../../app/auth/repository/auth.repository";
-
-container.registerSingleton(TOKENS.UserService,    UserService);
-container.registerSingleton(TOKENS.UserController, UserController);
-container.registerSingleton(TOKENS.UserRepository, UserRepository);
+import { fireBaseProvider } from "../notifcation/init";
+container.registerSingleton(TOKENS.UserService,             UserService);
+container.registerSingleton(TOKENS.UserController,          UserController);
+container.registerSingleton(TOKENS.UserRepository,          UserRepository);
+container.registerSingleton(TOKENS.FriendService,           FriendService);
+container.registerSingleton(TOKENS.FriendRepository,        FriendRepository);
+container.registerSingleton(TOKENS.FriendRequestService,    FriendRequestService);
+container.registerSingleton(TOKENS.FriendRequestRepository, FriendRequestRepository);
+container.registerSingleton(TOKENS.BlockService,            BlockService);
+container.registerSingleton(TOKENS.BlockRepository,         BlockRepository);
 
 container.registerSingleton(TOKENS.PostService,    PostService);
 container.registerSingleton(TOKENS.PostController, PostController);
@@ -33,10 +45,11 @@ container.registerSingleton(TOKENS.CommentService,    CommentService);
 container.registerSingleton(TOKENS.CommentController, CommentController);
 container.registerSingleton(TOKENS.CommentRepository, CommentRepository);
 
-container.registerInstance(TOKENS.CacheProvider,       cacheProvider);
-container.registerInstance(TOKENS.CloudProvider,       s3CloudProvider);
-container.registerInstance(TOKENS.MailjetProvider,     mailjetProvider);
-container.registerInstance(TOKENS.NodeMailerProvider,  nodeMailerProvider);
+container.registerInstance(TOKENS.CacheProvider,      cacheProvider);
+container.registerInstance(TOKENS.CloudProvider,      s3CloudProvider);
+container.registerInstance(TOKENS.MailjetProvider,    mailjetProvider);
+container.registerInstance(TOKENS.NodeMailerProvider, nodeMailerProvider);
+container.registerInstance(TOKENS.FireBaseProvider,   fireBaseProvider)
 
 container.registerSingleton(TOKENS.AuthService,    AuthService);
 container.registerSingleton(TOKENS.AuthController, AuthController);
