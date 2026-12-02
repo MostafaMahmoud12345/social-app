@@ -14,7 +14,7 @@ function createApp() {
     app.use(express_1.default.json());
     app.use((0, cookie_parser_1.default)());
     app.use((0, cors_1.default)({ origin: '*' }));
-    app.use(error_handler_1.globalErrorHandler);
     app.use('/api', route_1.router);
+    app.use(error_handler_1.globalErrorHandler);
     return app;
 }

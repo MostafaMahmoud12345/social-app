@@ -9,7 +9,7 @@ export function createApp(){
     app.use(express.json())
     app.use(cookieParser());
   app.use(cors({ origin:'*' }));
+  app.use('/api',router)
   app.use(globalErrorHandler);
-    app.use('/api',router)
 return app
 }
