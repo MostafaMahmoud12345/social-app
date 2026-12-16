@@ -1,3 +1,4 @@
+import { Types } from "mongoose";
 import { Gender } from "../../auth/enum/enum";
 
 export interface UpdateProfileDto {
@@ -9,4 +10,8 @@ export interface UpdateProfileDto {
 
 export interface UpdatePrivacyDto {
     isPrivate: boolean;
+}
+export interface CreatGroupDto{
+    name:string,
+    users?:(string|Types.ObjectId)[],
 }

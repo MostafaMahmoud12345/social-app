@@ -1,6 +1,6 @@
 import { Gender, Provider } from "../../auth/enum/enum";
 
-export interface Iuser {
+export interface IUser {
     userName: string;
     email: string;
     password?: string;

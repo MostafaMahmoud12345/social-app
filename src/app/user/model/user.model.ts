@@ -1,10 +1,10 @@
 import { HydratedDocument, Schema, model } from 'mongoose';
 import { Gender, Provider } from '../../auth/enum/enum';
-import { Iuser } from '../interface/user.interface';
+import { IUser } from '../interface/user.interface';
 
-export type userDocument = HydratedDocument<Iuser>;
+export type userDocument = HydratedDocument<IUser>;
 
-const schema = new Schema<Iuser>(
+const schema = new Schema<IUser>(
     {
         userName: { type: String, required: true, trim: true, minlength: 3, maxLength: 30 },
         email: { type: String, required: true, trim: true, minlength: 3, toLowerCase: true },
@@ -23,4 +23,4 @@ const schema = new Schema<Iuser>(
     { timestamps: true }
 );
 
-export const User = model<Iuser>('User', schema);
+export const User = model<IUser>('User', schema);

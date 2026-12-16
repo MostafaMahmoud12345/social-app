@@ -54,6 +54,10 @@ let AuthController = class AuthController {
             res.status(200).json({
                 message: 'Logged in successfully',
                 success: true,
+                data: {
+                    accessToken: result.accessToken,
+                    user: result.user,
+                },
             });
         }
         catch (error) {

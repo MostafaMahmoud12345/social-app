@@ -165,4 +165,43 @@ export class UserController {
             next(error);
         }
     };
+    creatGroup=async(req: Request, res: Response, next: NextFunction) =>{
+        try {
+            const userId = req.user?.id as string;
+          const group = await this.userService.creatGroup(userId,req.body);
+          res.json({message:'group created successfully',success:true,data:group})
+        } catch (error) {
+            next(error)
+        }
+    }
+    getMyGroup=async(req: Request, res: Response, next: NextFunction) =>{
+        try {
+            const userId = req.user?.id as string;
+          const group = await this.userService.getMyGroups(userId);
+          res.json({message:'ok',success:true,data:group})
+        } catch (error) {
+            next(error);
+        }
+    }
+    getPrivateMessages = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      const userId = req.user?.id;
+      const friendId = req.params.friendId;
+      const messages = await this.userService.getPrivateMessages(userId as string, friendId as string);
+      res.json({ message: 'OK', success: true, data: { messages } });
+    } catch (error) {
+      next(error);
+    }
+  };
+
+  getGroupMessages = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      const userId = req.user?.id;
+      const groupId = req.params.groupId;
+      const messages = await this.userService.getGroupMessages(userId as string, groupId as string);
+      res.json({ message: 'OK', success: true, data: { messages } });
+    } catch (error) {
+      next(error);
+    }
+  };
 }

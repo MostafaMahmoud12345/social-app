@@ -3,20 +3,28 @@ import { TOKENS } from "../../../lib/di/tokens";
 import { PostRepository } from "../repository/post.repository";
 import { CreatePostDto, UpdatePostDto } from "../dto/post.dto";
 import { postNotFound, notPostOwner } from "../errors";
+import { IUser } from "../../user/interface/user.interface";
+import { Types } from "mongoose";
 
 @injectable()
 export class PostService {
     constructor(
-        @inject(TOKENS.PostRepository) private readonly postRepository: PostRepository
+        @inject(TOKENS.PostRepository) private readonly postRepository: PostRepository,
+        @inject(TOKENS.UserRepository) private readonly userRepository: PostRepository
     ) {}
 
     createPost = async (dto: CreatePostDto, userId: string) => {
         const post = await this.postRepository.create({
             content: dto.content,
-            userId: userId as any,
+            userId: new Types.ObjectId(userId),
+            allowComment:dto.allowComment,
             commentCount: 0,
             reactionCount: 0,
         });
+        const user=await this.userRepository.getOne({_id: new Types.ObjectId(userId)});
+if (user) {
+        post.user = user as unknown as IUser;
+    }        
         return post;
     };
 

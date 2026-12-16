@@ -15,6 +15,9 @@ const schema = new mongoose_1.Schema({
         ref: "User",
         required: true,
     },
+    allowComment: {
+        type: Boolean
+    },
     commentCount: {
         type: Number,
         default: 0,

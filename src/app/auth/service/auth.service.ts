@@ -104,17 +104,17 @@ export class AuthService{
   }
   await this.userRepository.update({_id:user._id},{$addToSet:{FCMToken:loginDto.FCMToken}});
 
-  const accessToken = generateAccessToken({ id: user._id, name: user.userName});
-  const refreshToken = generateRefreshToken({ id: user._id, name: user.userName });
+  const accessToken = generateAccessToken({ id: user._id, userName: user.userName});
+  const refreshToken = generateRefreshToken({ id: user._id, userName: user.userName });
 
   const ttlRemaining = await cacheProvider.ttl(`${loginDto.email}:login`);
   const attempts = cachedAttempt ?? 5;
   const ttl = ttlRemaining === -2 ? toSeconds(3, 'minutes') : ttlRemaining;
   await cacheProvider.set(`${loginDto.email}:login`,String(+attempts - 1), ttl);
-  await this.fireBaseProvider.send(loginDto.FCMToken as string,'social-app','wlcome back')
+  // await this.fireBaseProvider.send(loginDto.FCMToken as string,'social-app','wlcome back')
 
   return {
-    accessToken, refreshToken
+    accessToken, refreshToken,user
   }
 }
 

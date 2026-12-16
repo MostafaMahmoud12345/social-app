@@ -15,8 +15,11 @@ class AbstractRepository {
     async delete(filter) {
         return await this.model.deleteOne(filter);
     }
-    async getOne(filter) {
-        return await this.model.findOne(filter);
+    async getOne(filter, options) {
+        return await this.model.findOne(filter, options);
+    }
+    async getMany(filter, options) {
+        return await this.model.find(filter, null, options);
     }
 }
 exports.AbstractRepository = AbstractRepository;

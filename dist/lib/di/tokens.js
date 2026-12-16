@@ -25,4 +25,6 @@ exports.TOKENS = {
     AuthService: Symbol('AuthService'),
     AuthController: Symbol('AuthController'),
     AuthRepository: Symbol('AuthRepository'),
+    MessageRepository: Symbol('MessageRepository'),
+    GroupRepository: Symbol('GroupRepository')
 };

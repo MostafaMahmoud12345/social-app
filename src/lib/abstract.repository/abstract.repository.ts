@@ -11,8 +11,12 @@ export abstract class AbstractRepository<T>{
     async delete(filter:QueryFilter<T>):Promise<DeleteResult>{
         return await this.model.deleteOne(filter)
     }
-    async getOne(filter:QueryFilter<T>):Promise<HydratedDocument<T>|null>{
-        return await this.model.findOne(filter)
+    async getOne(filter:QueryFilter<T>,options?:QueryOptions):Promise<HydratedDocument<T>|null>{
+        return await this.model.findOne(filter,options)
     }
+    async getMany(
+  filter: QueryFilter<T>, options?: QueryOptions<T>): Promise<HydratedDocument<T>[]> {
+  return await this.model.find(filter, null, options);
+}
     
 }

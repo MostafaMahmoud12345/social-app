@@ -17,18 +17,26 @@ const tsyringe_1 = require("tsyringe");
 const tokens_1 = require("../../../lib/di/tokens");
 const post_repository_1 = require("../repository/post.repository");
 const errors_1 = require("../errors");
+const mongoose_1 = require("mongoose");
 let PostService = class PostService {
     postRepository;
-    constructor(postRepository) {
+    userRepository;
+    constructor(postRepository, userRepository) {
         this.postRepository = postRepository;
+        this.userRepository = userRepository;
     }
     createPost = async (dto, userId) => {
         const post = await this.postRepository.create({
             content: dto.content,
-            userId: userId,
+            userId: new mongoose_1.Types.ObjectId(userId),
+            allowComment: dto.allowComment,
             commentCount: 0,
             reactionCount: 0,
         });
+        const user = await this.userRepository.getOne({ _id: new mongoose_1.Types.ObjectId(userId) });
+        if (user) {
+            post.user = user;
+        }
         return post;
     };
     getAllMyPosts = async (userId) => {
@@ -62,5 +70,6 @@ exports.PostService = PostService;
 exports.PostService = PostService = __decorate([
     (0, tsyringe_1.injectable)(),
     __param(0, (0, tsyringe_1.inject)(tokens_1.TOKENS.PostRepository)),
-    __metadata("design:paramtypes", [post_repository_1.PostRepository])
+    __param(1, (0, tsyringe_1.inject)(tokens_1.TOKENS.UserRepository)),
+    __metadata("design:paramtypes", [post_repository_1.PostRepository, post_repository_1.PostRepository])
 ], PostService);

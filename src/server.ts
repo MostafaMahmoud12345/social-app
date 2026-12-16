@@ -3,6 +3,8 @@ import http from 'node:http';
 import mongoose from 'mongoose';
 import { createApp } from './app.js';
 import { env } from './lib/config/env.js';
+import { Server } from "socket.io";
+import { initsocket } from "./lib/socket/socket.js";
 
 async function startServer() {
   try {
@@ -10,15 +12,15 @@ async function startServer() {
     console.log('Connected to MongoDB successfully');
 
     const app = createApp();
-    const server = http.createServer(app);
-
-    server.listen(env.port, () => {
+    const httpServer = http.createServer(app);
+    initsocket(httpServer);
+    httpServer.listen(env.port, () => {
       console.log(`Server is running on port ${env.port}`);
     });
 
     async function shutdown() {
       await mongoose.disconnect();
-      server.close(() => {
+      httpServer.close(() => {
         console.log('Server and database connection closed.');
         process.exit(0);
       });

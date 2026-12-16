@@ -41,6 +41,10 @@ import { TOKENS } from "../../../lib/di/tokens";
             res.status(200).json({
                 message: 'Logged in successfully',
                 success: true,
+                data: {
+        accessToken: result.accessToken,
+        user: result.user,
+    },
             });
         } catch (error) {
             next(error);

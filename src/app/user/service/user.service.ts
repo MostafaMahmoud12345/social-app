@@ -1,3 +1,4 @@
+import crypto  from 'node:crypto';
 import fs from "node:fs";
 import { inject, injectable } from "tsyringe";
 import { UserRepository } from "../repository/user.repository";
@@ -6,10 +7,12 @@ import { BlockRepository } from "../repository/block.repository";
 import { IcloudProvider } from "../../../pkg/cloud/cloud.interface";
 import { AppError } from "../../../lib/error/error";
 import { TOKENS } from "../../../lib/di/tokens";
-import { UpdateProfileDto } from "../dto/user.dto";
+import { CreatGroupDto, UpdateProfileDto } from "../dto/user.dto";
 import { userBlocked, userNotExist } from "../errors";
 import { IcacheProvider } from "../../../pkg/cache/cache.interface";
-
+import { GroupRepository } from "../repository/group.repository";
+import { MessageRepository } from '../repository/message.repository';
+import { onModel } from '../interface/message.interface';
 @injectable()
 export class UserService {
     constructor(
@@ -17,7 +20,9 @@ export class UserService {
         @inject(TOKENS.FriendRepository) private readonly friendRepository: FriendRepository,
         @inject(TOKENS.BlockRepository) private readonly blockRepository: BlockRepository,
         @inject(TOKENS.CloudProvider) private readonly cloudProvider: IcloudProvider,
-        @inject(TOKENS.CacheProvider) private readonly cacheProvider:IcacheProvider
+        @inject(TOKENS.CacheProvider) private readonly cacheProvider:IcacheProvider,
+        @inject(TOKENS.GroupRepository) private readonly groupRepository:GroupRepository,
+        @inject(TOKENS.MessageRepository) private readonly messageRepository:MessageRepository
 
     ) {}
 
@@ -89,4 +94,53 @@ export class UserService {
         if (!updatedUser) throw userNotExist;
         return updatedUser;
     };
+
+     creatGroup=async(userId:string,creatGroupDto:CreatGroupDto)=>{
+    creatGroupDto.users?.push(userId);
+   const group=await this.groupRepository.create({
+        name:creatGroupDto.name,
+        users:creatGroupDto.users ?? [],
+        admins:[userId],
+        roomId:crypto.randomUUID()
+    })
+    return group
+     };
+getMyGroups=async(userId:string)=>{
+const myGroups = await this.groupRepository.getMany({
+    users: { $in: [userId] },
+});
+
+return myGroups;
+     }
+    async getPrivateMessages(userId: string, friendId: string) {
+    const messages = await this.messageRepository.getMany({
+      $or: [
+        { from: userId, to: friendId },
+        { from: friendId, to: userId },
+      ],
+    }, {
+      populate: [
+        { path: 'from', select: 'userName' },
+        { path: 'to', select: 'userName' },
+      ],
+    });
+
+    return messages;
+  }
+
+  async getGroupMessages(userId: string, groupId: string) {
+    return await this.messageRepository.getMany({
+      to: groupId,
+    }, { populate: [{ path: 'from' }] });
+  }
+  async saveMessage(userId: string, data: { text: string; to: string; onModel: onModel }) {
+    const msg= await this.messageRepository.create({
+      from: userId,
+      to: data.to,
+      text: data.text,
+      onModel: data.onModel,
+    });
+   return await this.messageRepository.getOne({_id:msg._id},{populate:[{path:'from',select:'userName'}]})
+
+  }
 }

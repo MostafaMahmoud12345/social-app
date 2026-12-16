@@ -1,8 +1,8 @@
 import { userDocument, User } from "../model/user.model";
 import { AbstractRepository } from "../../../lib/abstract.repository/abstract.repository";
-import { Iuser } from "../interface/user.interface";
+import { IUser } from "../interface/user.interface";
 
-export class UserRepository extends AbstractRepository<Iuser> {
+export class UserRepository extends AbstractRepository<IUser> {
     constructor() {
         super(User);
     }

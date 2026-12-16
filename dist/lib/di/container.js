@@ -24,6 +24,8 @@ const auth_service_1 = require("../../app/auth/service/auth.service");
 const auth_controller_1 = require("../../app/auth/controller/auth.controller");
 const auth_repository_1 = require("../../app/auth/repository/auth.repository");
 const init_4 = require("../notifcation/init");
+const message_repository_1 = require("../../app/user/repository/message.repository");
+const group_repository_1 = require("../../app/user/repository/group.repository");
 tsyringe_1.container.registerSingleton(tokens_1.TOKENS.UserService, user_service_1.UserService);
 tsyringe_1.container.registerSingleton(tokens_1.TOKENS.UserController, user_controller_1.UserController);
 tsyringe_1.container.registerSingleton(tokens_1.TOKENS.UserRepository, user_repository_1.UserRepository);
@@ -47,4 +49,6 @@ tsyringe_1.container.registerInstance(tokens_1.TOKENS.FireBaseProvider, init_4.f
 tsyringe_1.container.registerSingleton(tokens_1.TOKENS.AuthService, auth_service_1.AuthService);
 tsyringe_1.container.registerSingleton(tokens_1.TOKENS.AuthController, auth_controller_1.AuthController);
 tsyringe_1.container.registerSingleton(tokens_1.TOKENS.AuthRepository, auth_repository_1.AuthRepository);
+tsyringe_1.container.registerSingleton(tokens_1.TOKENS.MessageRepository, message_repository_1.MessageRepository);
+tsyringe_1.container.registerSingleton(tokens_1.TOKENS.GroupRepository, group_repository_1.GroupRepository);
 exports.default = tsyringe_1.container;

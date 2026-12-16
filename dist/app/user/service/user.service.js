@@ -16,6 +16,7 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
 };
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.UserService = void 0;
+const node_crypto_1 = __importDefault(require("node:crypto"));
 const node_fs_1 = __importDefault(require("node:fs"));
 const tsyringe_1 = require("tsyringe");
 const user_repository_1 = require("../repository/user.repository");
@@ -24,18 +25,24 @@ const block_repository_1 = require("../repository/block.repository");
 const error_1 = require("../../../lib/error/error");
 const tokens_1 = require("../../../lib/di/tokens");
 const errors_1 = require("../errors");
+const group_repository_1 = require("../repository/group.repository");
+const message_repository_1 = require("../repository/message.repository");
 let UserService = class UserService {
     userRepository;
     friendRepository;
     blockRepository;
     cloudProvider;
     cacheProvider;
-    constructor(userRepository, friendRepository, blockRepository, cloudProvider, cacheProvider) {
+    groupRepository;
+    messageRepository;
+    constructor(userRepository, friendRepository, blockRepository, cloudProvider, cacheProvider, groupRepository, messageRepository) {
         this.userRepository = userRepository;
         this.friendRepository = friendRepository;
         this.blockRepository = blockRepository;
         this.cloudProvider = cloudProvider;
         this.cacheProvider = cacheProvider;
+        this.groupRepository = groupRepository;
+        this.messageRepository = messageRepository;
     }
     uploadProfilePicture = async (file, userId) => {
         if (!file)
@@ -95,6 +102,50 @@ let UserService = class UserService {
             throw errors_1.userNotExist;
         return updatedUser;
     };
+    creatGroup = async (userId, creatGroupDto) => {
+        creatGroupDto.users?.push(userId);
+        const group = await this.groupRepository.create({
+            name: creatGroupDto.name,
+            users: creatGroupDto.users ?? [],
+            admins: [userId],
+            roomId: node_crypto_1.default.randomUUID()
+        });
+        return group;
+    };
+    getMyGroups = async (userId) => {
+        const myGroups = await this.groupRepository.getMany({
+            users: { $in: [userId] },
+        });
+        return myGroups;
+    };
+    async getPrivateMessages(userId, friendId) {
+        const messages = await this.messageRepository.getMany({
+            $or: [
+                { from: userId, to: friendId },
+                { from: friendId, to: userId },
+            ],
+        }, {
+            populate: [
+                { path: 'from', select: 'userName' },
+                { path: 'to', select: 'userName' },
+            ],
+        });
+        return messages;
+    }
+    async getGroupMessages(userId, groupId) {
+        return await this.messageRepository.getMany({
+            to: groupId,
+        }, { populate: [{ path: 'from' }] });
+    }
+    async saveMessage(userId, data) {
+        const msg = await this.messageRepository.create({
+            from: userId,
+            to: data.to,
+            text: data.text,
+            onModel: data.onModel,
+        });
+        return await this.messageRepository.getOne({ _id: msg._id }, { populate: [{ path: 'from', select: 'userName' }] });
+    }
 };
 exports.UserService = UserService;
 exports.UserService = UserService = __decorate([
@@ -104,5 +155,7 @@ exports.UserService = UserService = __decorate([
     __param(2, (0, tsyringe_1.inject)(tokens_1.TOKENS.BlockRepository)),
     __param(3, (0, tsyringe_1.inject)(tokens_1.TOKENS.CloudProvider)),
     __param(4, (0, tsyringe_1.inject)(tokens_1.TOKENS.CacheProvider)),
-    __metadata("design:paramtypes", [user_repository_1.UserRepository, friend_repository_1.FriendRepository, block_repository_1.BlockRepository, Object, Object])
+    __param(5, (0, tsyringe_1.inject)(tokens_1.TOKENS.GroupRepository)),
+    __param(6, (0, tsyringe_1.inject)(tokens_1.TOKENS.MessageRepository)),
+    __metadata("design:paramtypes", [user_repository_1.UserRepository, friend_repository_1.FriendRepository, block_repository_1.BlockRepository, Object, Object, group_repository_1.GroupRepository, message_repository_1.MessageRepository])
 ], UserService);

@@ -17,6 +17,9 @@ const schema = new Schema<IPost>(
             ref: "User",
             required: true,
         },
+        allowComment:{
+            type:Boolean
+        },
         commentCount: {
             type: Number,
             default: 0,

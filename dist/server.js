@@ -8,18 +8,20 @@ const node_http_1 = __importDefault(require("node:http"));
 const mongoose_1 = __importDefault(require("mongoose"));
 const app_js_1 = require("./app.js");
 const env_js_1 = require("./lib/config/env.js");
+const socket_js_1 = require("./lib/socket/socket.js");
 async function startServer() {
     try {
         await mongoose_1.default.connect(env_js_1.env.db.url);
         console.log('Connected to MongoDB successfully');
         const app = (0, app_js_1.createApp)();
-        const server = node_http_1.default.createServer(app);
-        server.listen(env_js_1.env.port, () => {
+        const httpServer = node_http_1.default.createServer(app);
+        (0, socket_js_1.initsocket)(httpServer);
+        httpServer.listen(env_js_1.env.port, () => {
             console.log(`Server is running on port ${env_js_1.env.port}`);
         });
         async function shutdown() {
             await mongoose_1.default.disconnect();
-            server.close(() => {
+            httpServer.close(() => {
                 console.log('Server and database connection closed.');
                 process.exit(0);
             });

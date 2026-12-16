@@ -109,15 +109,15 @@ let AuthService = class AuthService {
             return;
         }
         await this.userRepository.update({ _id: user._id }, { $addToSet: { FCMToken: loginDto.FCMToken } });
-        const accessToken = (0, utils_1.generateAccessToken)({ id: user._id, name: user.userName });
-        const refreshToken = (0, utils_1.generateRefreshToken)({ id: user._id, name: user.userName });
+        const accessToken = (0, utils_1.generateAccessToken)({ id: user._id, userName: user.userName });
+        const refreshToken = (0, utils_1.generateRefreshToken)({ id: user._id, userName: user.userName });
         const ttlRemaining = await init_2.cacheProvider.ttl(`${loginDto.email}:login`);
         const attempts = cachedAttempt ?? 5;
         const ttl = ttlRemaining === -2 ? (0, time_1.toSeconds)(3, 'minutes') : ttlRemaining;
         await init_2.cacheProvider.set(`${loginDto.email}:login`, String(+attempts - 1), ttl);
-        await this.fireBaseProvider.send(loginDto.FCMToken, 'social-app', 'wlcome back');
+        // await this.fireBaseProvider.send(loginDto.FCMToken as string,'social-app','wlcome back')
         return {
-            accessToken, refreshToken
+            accessToken, refreshToken, user
         };
     };
     vverifyCodeTwoStepVerification = async (verifyCodeTwoStepVerificationDto) => {

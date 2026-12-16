@@ -27,6 +27,8 @@ import { AuthService }    from "../../app/auth/service/auth.service";
 import { AuthController } from "../../app/auth/controller/auth.controller";
 import { AuthRepository } from "../../app/auth/repository/auth.repository";
 import { fireBaseProvider } from "../notifcation/init";
+import { MessageRepository } from "../../app/user/repository/message.repository";
+import { GroupRepository } from "../../app/user/repository/group.repository";
 container.registerSingleton(TOKENS.UserService,             UserService);
 container.registerSingleton(TOKENS.UserController,          UserController);
 container.registerSingleton(TOKENS.UserRepository,          UserRepository);
@@ -54,5 +56,7 @@ container.registerInstance(TOKENS.FireBaseProvider,   fireBaseProvider)
 container.registerSingleton(TOKENS.AuthService,    AuthService);
 container.registerSingleton(TOKENS.AuthController, AuthController);
 container.registerSingleton(TOKENS.AuthRepository, AuthRepository);
+container.registerSingleton(TOKENS.MessageRepository,MessageRepository);
+container.registerSingleton(TOKENS.GroupRepository,GroupRepository);
 
 export default container;

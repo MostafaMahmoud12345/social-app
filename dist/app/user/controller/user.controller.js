@@ -178,6 +178,48 @@ let UserController = class UserController {
             next(error);
         }
     };
+    creatGroup = async (req, res, next) => {
+        try {
+            const userId = req.user?.id;
+            const group = await this.userService.creatGroup(userId, req.body);
+            res.json({ message: 'group created successfully', success: true, data: group });
+        }
+        catch (error) {
+            next(error);
+        }
+    };
+    getMyGroup = async (req, res, next) => {
+        try {
+            const userId = req.user?.id;
+            const group = await this.userService.getMyGroups(userId);
+            res.json({ message: 'ok', success: true, data: group });
+        }
+        catch (error) {
+            next(error);
+        }
+    };
+    getPrivateMessages = async (req, res, next) => {
+        try {
+            const userId = req.user?.id;
+            const friendId = req.params.friendId;
+            const messages = await this.userService.getPrivateMessages(userId, friendId);
+            res.json({ message: 'OK', success: true, data: { messages } });
+        }
+        catch (error) {
+            next(error);
+        }
+    };
+    getGroupMessages = async (req, res, next) => {
+        try {
+            const userId = req.user?.id;
+            const groupId = req.params.groupId;
+            const messages = await this.userService.getGroupMessages(userId, groupId);
+            res.json({ message: 'OK', success: true, data: { messages } });
+        }
+        catch (error) {
+            next(error);
+        }
+    };
 };
 exports.UserController = UserController;
 exports.UserController = UserController = __decorate([
