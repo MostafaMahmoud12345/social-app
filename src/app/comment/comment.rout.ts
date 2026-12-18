@@ -10,6 +10,7 @@ export const commentRouter = Router();
 
 commentRouter.use(authGuard);
 
-commentRouter.get("/:commentId",    commentController.getSingleComment);
-commentRouter.patch("/:commentId",  commentController.updateComment);
-commentRouter.delete("/:commentId", commentController.deleteComment);
+commentRouter.get("/:commentId",         commentController.getSingleComment);
+commentRouter.get("/:commentId/replies", commentController.getReplies);
+commentRouter.patch("/:commentId",       commentController.updateComment);
+commentRouter.delete("/:commentId",      commentController.deleteComment);

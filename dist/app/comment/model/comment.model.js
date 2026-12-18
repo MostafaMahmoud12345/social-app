@@ -20,5 +20,11 @@ const schema = new mongoose_1.Schema({
         ref: "Post",
         required: true,
     },
+    parentId: {
+        type: mongoose_1.Schema.Types.ObjectId,
+        ref: "Comment",
+        default: null,
+    },
 }, { timestamps: true });
+schema.index({ postId: 1, parentId: 1, createdAt: -1 });
 exports.Comment = (0, mongoose_1.model)("Comment", schema);

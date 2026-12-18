@@ -22,8 +22,15 @@ const schema = new Schema<IComment>(
             ref: "Post",
             required: true,
         },
+        parentId: {
+            type: Schema.Types.ObjectId,
+            ref: "Comment",
+            default: null,
+        },
     },
     { timestamps: true }
 );
+
+schema.index({ postId: 1, parentId: 1, createdAt: -1 });
 
 export const Comment = model<IComment>("Comment", schema);

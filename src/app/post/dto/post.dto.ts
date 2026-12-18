@@ -1,9 +1,9 @@
 export interface CreatePostDto {
     content: string;
-    allowComment:boolean
+    allowComment?: boolean;
 }
 
 export interface UpdatePostDto {
-    content: string;
-    allowComment:boolean;
+    content?: string;
+    allowComment?: boolean;
 }

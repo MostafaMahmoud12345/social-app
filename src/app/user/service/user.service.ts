@@ -7,6 +7,7 @@ import { BlockRepository } from "../repository/block.repository";
 import { IcloudProvider } from "../../../pkg/cloud/cloud.interface";
 import { AppError } from "../../../lib/error/error";
 import { TOKENS } from "../../../lib/di/tokens";
+import { assertNonEmptyString, assertValidObjectId } from "../../../lib/utils/validation";
 import { CreatGroupDto, UpdateProfileDto } from "../dto/user.dto";
 import { userBlocked, userNotExist } from "../errors";
 import { IcacheProvider } from "../../../pkg/cache/cache.interface";
@@ -113,34 +114,46 @@ const myGroups = await this.groupRepository.getMany({
 return myGroups;
      }
     async getPrivateMessages(userId: string, friendId: string) {
-    const messages = await this.messageRepository.getMany({
-      $or: [
-        { from: userId, to: friendId },
-        { from: friendId, to: userId },
-      ],
-    }, {
-      populate: [
-        { path: 'from', select: 'userName' },
-        { path: 'to', select: 'userName' },
-      ],
-    });
+        const validUserId = assertValidObjectId(userId, "userId");
+        const validFriendId = assertValidObjectId(friendId, "friendId");
+        return await this.messageRepository.findPrivateConversation(validUserId, validFriendId);
+    }
 
-    return messages;
-  }
+    async getGroupMessages(userId: string, groupId: string) {
+        const validUserId = assertValidObjectId(userId, "userId");
+        const validGroupId = assertValidObjectId(groupId, "groupId");
 
-  async getGroupMessages(userId: string, groupId: string) {
-    return await this.messageRepository.getMany({
-      to: groupId,
-    }, { populate: [{ path: 'from' }] });
-  }
-  async saveMessage(userId: string, data: { text: string; to: string; onModel: onModel }) {
-    const msg= await this.messageRepository.create({
-      from: userId,
-      to: data.to,
-      text: data.text,
-      onModel: data.onModel,
-    });
-   return await this.messageRepository.getOne({_id:msg._id},{populate:[{path:'from',select:'userName'}]})
+        const group = await this.groupRepository.getOne({
+            _id: validGroupId,
+            users: { $in: [validUserId] },
+        });
+        if (!group) {
+            throw new AppError("Group not found or you are not a member", 403);
+        }
 
-  }
+        return await this.messageRepository.findGroupConversation(validGroupId);
+    }
+
+    async saveMessage(userId: string, data: { text: string; to: string; onModel: onModel }) {
+        const validUserId = assertValidObjectId(userId, "userId");
+        const validTo = assertValidObjectId(data.to, "receiverId");
+        const text = assertNonEmptyString(data.text, "text", { minLength: 1, maxLength: 2000 });
+
+        const msg = await this.messageRepository.create({
+            from: validUserId,
+            to: validTo,
+            text,
+            onModel: data.onModel,
+        });
+
+        const populate =
+            data.onModel === onModel.User
+                ? [
+                      { path: "from", select: "userName profilePicturePath" },
+                      { path: "to", select: "userName profilePicturePath" },
+                  ]
+                : [{ path: "from", select: "userName profilePicturePath" }];
+
+        return (await this.messageRepository.getOne({ _id: msg._id }, { populate })) ?? msg;
+    }
 }

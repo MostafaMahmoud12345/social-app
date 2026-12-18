@@ -19,6 +19,10 @@ import { CommentService }    from "../../app/comment/service/comment.service";
 import { CommentController } from "../../app/comment/controller/comment.controller";
 import { CommentRepository } from "../../app/comment/repository/comment.repository";
 
+import { NotificationService }    from "../../app/notification/service/notification.service";
+import { NotificationController } from "../../app/notification/controller/notification.controller";
+import { NotificationRepository } from "../../app/notification/repository/notification.repository";
+
 import { cacheProvider }                     from "../cache/init";
 import { s3CloudProvider }                   from "../cloud/init";
 import { mailjetProvider, nodeMailerProvider } from "../notifcation/init";
@@ -46,6 +50,10 @@ container.registerSingleton(TOKENS.PostRepository, PostRepository);
 container.registerSingleton(TOKENS.CommentService,    CommentService);
 container.registerSingleton(TOKENS.CommentController, CommentController);
 container.registerSingleton(TOKENS.CommentRepository, CommentRepository);
+
+container.registerSingleton(TOKENS.NotificationService,    NotificationService);
+container.registerSingleton(TOKENS.NotificationController, NotificationController);
+container.registerSingleton(TOKENS.NotificationRepository, NotificationRepository);
 
 container.registerInstance(TOKENS.CacheProvider,      cacheProvider);
 container.registerInstance(TOKENS.CloudProvider,      s3CloudProvider);

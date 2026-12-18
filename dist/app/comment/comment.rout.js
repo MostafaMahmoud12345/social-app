@@ -12,5 +12,6 @@ const commentController = container_1.default.resolve(tokens_1.TOKENS.CommentCon
 exports.commentRouter = (0, express_1.Router)();
 exports.commentRouter.use(authGuard_1.authGuard);
 exports.commentRouter.get("/:commentId", commentController.getSingleComment);
+exports.commentRouter.get("/:commentId/replies", commentController.getReplies);
 exports.commentRouter.patch("/:commentId", commentController.updateComment);
 exports.commentRouter.delete("/:commentId", commentController.deleteComment);

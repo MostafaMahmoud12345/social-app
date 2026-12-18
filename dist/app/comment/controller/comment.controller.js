@@ -52,6 +52,16 @@ let CommentController = class CommentController {
             next(error);
         }
     };
+    getReplies = async (req, res, next) => {
+        try {
+            const { commentId } = req.params;
+            const replies = await this.commentService.getReplies(commentId);
+            res.status(200).json({ message: "Replies retrieved successfully", success: true, data: replies });
+        }
+        catch (error) {
+            next(error);
+        }
+    };
     updateComment = async (req, res, next) => {
         try {
             const userId = req.user?.id;
@@ -67,8 +77,8 @@ let CommentController = class CommentController {
         try {
             const userId = req.user?.id;
             const { commentId } = req.params;
-            await this.commentService.deleteComment(commentId, userId);
-            res.status(200).json({ message: "Comment deleted successfully", success: true });
+            const result = await this.commentService.deleteComment(commentId, userId);
+            res.status(200).json({ message: "Comment deleted successfully", success: true, data: result });
         }
         catch (error) {
             next(error);

@@ -13,5 +13,7 @@ export interface IUser {
     isVerified?: boolean;
     isDeleted?: boolean;
     twoStepVerification?: boolean;
-    FCMToken?:string[];
+    FCMToken?: string[];
+    createdAt?: Date;
+    updatedAt?: Date;
 }

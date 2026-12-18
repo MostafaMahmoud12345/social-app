@@ -4,4 +4,7 @@ export interface IComment {
     content: string;
     userId: Types.ObjectId;
     postId: Types.ObjectId;
+    parentId?: Types.ObjectId | null;
+    createdAt?: Date;
+    updatedAt?: Date;
 }

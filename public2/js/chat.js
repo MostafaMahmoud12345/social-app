@@ -179,13 +179,13 @@ function handleIncoming(type, msg) {
   }
 }
 
-socket.on("private:message", (msg) => handleIncoming("private", msg));
+socket.on("new_message", (msg) => handleIncoming("private", msg));
 socket.on("group:message", (msg) => handleIncoming("group", msg));
 
-socket.on("presence:online", ({ userId }) =>
+socket.on("user_online", ({ userId }) =>
   setFriendOnline(String(userId), true),
 );
-socket.on("presence:offline", ({ userId }) =>
+socket.on("user_offline", ({ userId }) =>
   setFriendOnline(String(userId), false),
 );
 
@@ -202,7 +202,7 @@ function setFriendOnline(userId, online) {
 }
 
 let typingTimer;
-socket.on("typing", ({ from, groupId }) => {
+socket.on("user_typing", ({ from, groupId }) => {
 const fromId = String(from?._id || from || "");
   if (!fromId || fromId === myId) return;
  const gId = String(groupId || "");
@@ -223,12 +223,16 @@ form.addEventListener("submit", (e) => {
   if (!text || !state.active) return;
 
   const { type, id } = state.active;
-  const event = type === "group" ? "group:send" : "private:send";
-  const payload = type === "group" ? { groupId: id, text } : { to: id, text };
+  const event = type === "group" ? "group:send" : "send_message";
+  const payload = type === "group" ? { groupId: id, text } : { receiverId: id, text };
 
   socket.emit(event, payload, (res) => {
     if (res && !res.ok) {
       alert(res.error || "Failed to send message");
+      return;
+    }
+    if (type === "private" && res?.data) {
+      handleIncoming("private", res.data);
     }
   });
   input.value = "";
@@ -239,7 +243,7 @@ input.addEventListener("input", () => {
   if (!state.active || Date.now() - lastTyping < 800) return;
   lastTyping = Date.now();
   const { type, id } = state.active;
-  socket.emit("typing", type === "group" ? { groupId: id } : { to: id });
+  socket.emit("typing", type === "group" ? { groupId: id } : { receiverId: id });
 });
 
 // ---------- Init ----------

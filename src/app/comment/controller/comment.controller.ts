@@ -40,6 +40,16 @@ export class CommentController {
         }
     };
 
+    getReplies = async (req: Request, res: Response, next: NextFunction) => {
+        try {
+            const { commentId } = req.params;
+            const replies = await this.commentService.getReplies(commentId as string);
+            res.status(200).json({ message: "Replies retrieved successfully", success: true, data: replies });
+        } catch (error) {
+            next(error);
+        }
+    };
+
     updateComment = async (req: Request, res: Response, next: NextFunction) => {
         try {
             const userId = req.user?.id as string;
@@ -55,8 +65,8 @@ export class CommentController {
         try {
             const userId = req.user?.id as string;
             const { commentId } = req.params;
-            await this.commentService.deleteComment(commentId as string, userId);
-            res.status(200).json({ message: "Comment deleted successfully", success: true });
+            const result = await this.commentService.deleteComment(commentId as string, userId);
+            res.status(200).json({ message: "Comment deleted successfully", success: true, data: result });
         } catch (error) {
             next(error);
         }
